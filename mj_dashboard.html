@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MJ — AI Companion</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Noto+Sans+JP:wght@300;400&display=swap');
+
+  :root {
+    --blue:    #4fc3f7;
+    --purple:  #ce93d8;
+    --pink:    #f48fb1;
+    --green:   #80cbc4;
+    --dark:    #050a14;
+    --panel:   rgba(10,20,40,0.85);
+    --border:  rgba(79,195,247,0.25);
+    --glow:    rgba(79,195,247,0.15);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--dark);
+    font-family: 'Rajdhani', sans-serif;
+    color: #e0f0ff;
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  /* ── Animated background grid ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      linear-gradient(rgba(79,195,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,195,247,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridMove 20s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes gridMove {
+    0%   { transform: translateY(0); }
+    100% { transform: translateY(40px); }
+  }
+
+  /* ── Ambient glow orbs ── */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.12;
+    pointer-events: none;
+    animation: orbFloat 8s ease-in-out infinite;
+    z-index: 0;
+  }
+  .orb1 { width:400px; height:400px; background:var(--blue);   top:-100px; left:-100px; animation-delay:0s; }
+  .orb2 { width:300px; height:300px; background:var(--purple); bottom:-50px; right:-50px; animation-delay:3s; }
+  .orb3 { width:200px; height:200px; background:var(--pink);   top:50%; left:50%; animation-delay:6s; }
+  @keyframes orbFloat {
+    0%,100% { transform: translate(0,0); }
+    50%      { transform: translate(30px,20px); }
+  }
+
+  /* ── Main layout ── */
+  .container {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr 280px;
+    grid-template-rows: auto 1fr auto;
+    gap: 16px;
+    padding: 16px;
+    min-height: 100vh;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ── Header ── */
+  .header {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    backdrop-filter: blur(20px);
+  }
+  .header-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 4px;
+  }
+  .header-status {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--green);
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .header-time {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    color: var(--blue);
+  }
+
+  /* ── Panel base ── */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    backdrop-filter: blur(20px);
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute; top:0; left:0; right:0; height:1px;
+    background: linear-gradient(90deg, transparent, var(--blue), transparent);
+    opacity: 0.6;
+  }
+  .panel-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--blue);
+    opacity: 0.7;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+
+  /* ── LEFT PANEL — System Stats ── */
+  .left-panel { grid-column: 1; }
+
+  .stat-row {
+    margin-bottom: 14px;
+  }
+  .stat-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; margin-bottom: 5px;
+    color: rgba(224,240,255,0.7);
+    font-family: 'Rajdhani';
+    letter-spacing: 1px;
+  }
+  .stat-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    color: var(--blue);
+  }
+  .stat-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .stat-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1s ease;
+    position: relative;
+  }
+  .stat-fill::after {
+    content: '';
+    position: absolute; right:0; top:-2px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: inherit;
+    filter: blur(3px);
+  }
+  .fill-blue   { background: linear-gradient(90deg, #1a6b9e, var(--blue)); }
+  .fill-green  { background: linear-gradient(90deg, #1a5e5a, var(--green)); }
+  .fill-purple { background: linear-gradient(90deg, #5a3a6e, var(--purple)); }
+  .fill-pink   { background: linear-gradient(90deg, #8e3a5a, var(--pink)); }
+  .fill-warn   { background: linear-gradient(90deg, #8e5a1a, #ffb74d); }
+  .fill-crit   { background: linear-gradient(90deg, #8e1a1a, #ef5350); }
+
+  /* Temperature ring */
+  .temp-ring {
+    display: flex; align-items: center; justify-content: center;
+    margin: 10px 0;
+    position: relative;
+  }
+  .temp-ring svg { transform: rotate(-90deg); }
+  .temp-text {
+    position: absolute;
+    text-align: center;
+  }
+  .temp-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--blue);
+    display: block;
+    line-height: 1;
+  }
+  .temp-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 2px;
+  }
+
+  /* ── CENTER — MJ Avatar ── */
+  .center-panel {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+  }
+
+  /* MJ Avatar container */
+  .avatar-container {
+    position: relative;
+    width: 260px; height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Holographic rings */
+  .holo-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(79,195,247,0.2);
+    animation: ringRotate 10s linear infinite;
+  }
+  .holo-ring:nth-child(1) { width:320px; height:320px; animation-duration:12s; }
+  .holo-ring:nth-child(2) { width:280px; height:280px; border-style:dashed; animation-duration:8s; animation-direction:reverse; }
+  .holo-ring:nth-child(3) { width:240px; height:240px; animation-duration:15s; }
+  @keyframes ringRotate { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+
+  /* MJ Avatar SVG */
+  .mj-avatar {
+    position: relative; z-index: 2;
+    width: 200px; height: 260px;
+    animation: avatarFloat 4s ease-in-out infinite;
+    filter: drop-shadow(0 0 20px rgba(79,195,247,0.4));
+  }
+  @keyframes avatarFloat {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-12px); }
+  }
+
+  /* Glow platform under avatar */
+  .avatar-glow {
+    position: absolute; bottom: -10px;
+    width: 160px; height: 20px;
+    background: radial-gradient(ellipse, rgba(79,195,247,0.3), transparent);
+    filter: blur(8px);
+    animation: glowPulse 4s ease-in-out infinite;
+  }
+  @keyframes glowPulse {
+    0%,100%{opacity:0.6; transform:scaleX(1)}
+    50%{opacity:1; transform:scaleX(1.2)}
+  }
+
+  /* MJ Status text */
+  .mj-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--blue), var(--purple), var(--pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 6px;
+    animation: nameGlow 3s ease-in-out infinite;
+  }
+  @keyframes nameGlow {
+    0%,100%{filter:brightness(1)}
+    50%{filter:brightness(1.3)}
+  }
+
+  .mj-subtitle {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: rgba(255,255,255,0.35);
+    text-transform: uppercase;
+    font-family: 'Noto Sans JP';
+  }
+
+  /* Speech bubble */
+  .speech-bubble {
+    background: rgba(79,195,247,0.08);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 20px;
+    max-width: 340px;
+    text-align: center;
+    position: relative;
+    font-size: 14px;
+    color: rgba(224,240,255,0.85);
+    line-height: 1.6;
+    min-height: 54px;
+    transition: all 0.5s ease;
+  }
+  .speech-bubble::before {
+    content: '';
+    position: absolute; top:-8px; left:50%; transform:translateX(-50%);
+    width: 14px; height: 8px;
+    background: rgba(79,195,247,0.08);
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+
+  /* Listening indicator */
+  .listening-bars {
+    display: flex; gap: 3px; align-items: flex-end;
+    height: 20px;
+  }
+  .bar {
+    width: 4px;
+    background: var(--blue);
+    border-radius: 2px;
+    animation: barAnim 0.8s ease-in-out infinite;
+    opacity: 0.3;
+  }
+  .bar:nth-child(1){height:6px;  animation-delay:0s}
+  .bar:nth-child(2){height:12px; animation-delay:0.1s}
+  .bar:nth-child(3){height:18px; animation-delay:0.2s}
+  .bar:nth-child(4){height:10px; animation-delay:0.3s}
+  .bar:nth-child(5){height:15px; animation-delay:0.4s}
+  .bar:nth-child(6){height:8px;  animation-delay:0.5s}
+  @keyframes barAnim {
+    0%,100%{transform:scaleY(0.3);opacity:0.3}
+    50%{transform:scaleY(1);opacity:1}
+  }
+  .listening-active .bar { opacity: 1; }
+
+  /* ── RIGHT PANEL ── */
+  .right-panel { grid-column: 3; }
+
+  /* Weather widget */
+  .weather-widget {
+    text-align: center;
+    padding: 10px 0 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .weather-icon { font-size: 36px; margin-bottom: 4px; }
+  .weather-temp {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px;
+    color: var(--blue);
+  }
+  .weather-desc {
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+  .weather-city {
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 4px;
+  }
+
+  /* Reminder list */
+  .reminder-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 12px;
+  }
+  .reminder-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 6px var(--blue);
+    flex-shrink: 0;
+  }
+  .reminder-time {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    color: var(--blue);
+    opacity: 0.7;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  /* Mode badges */
+  .mode-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(79,195,247,0.08);
+    border: 1px solid rgba(79,195,247,0.2);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--blue);
+    margin: 4px;
+  }
+  .mode-dot { width:5px;height:5px;border-radius:50%;background:currentColor; }
+
+  /* ── BOTTOM BAR ── */
+  .bottom-bar {
+    grid-column: 1/-1;
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    backdrop-filter: blur(20px);
+    font-size: 12px;
+  }
+  .bottom-item {
+    display: flex; align-items: center; gap: 6px;
+    color: rgba(255,255,255,0.5);
+    padding: 0 12px;
+    border-right: 1px solid var(--border);
+  }
+  .bottom-item:last-child { border-right: none; margin-left: auto; }
+  .bottom-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    color: var(--green);
+  }
+
+  /* Corner decorations */
+  .corner {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-color: var(--blue);
+    border-style: solid;
+    opacity: 0.4;
+  }
+  .corner-tl { top:8px; left:8px;  border-width:1px 0 0 1px; }
+  .corner-tr { top:8px; right:8px; border-width:1px 1px 0 0; }
+  .corner-bl { bottom:8px; left:8px;  border-width:0 0 1px 1px; }
+  .corner-br { bottom:8px; right:8px; border-width:0 1px 1px 0; }
+
+  /* Scan line effect */
+  .panel::after {
+    content: '';
+    position: absolute; inset:0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    border-radius: inherit;
+  }
+
+  /* Emotion indicator */
+  .emotion-row {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .emotion-tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 1px;
+    opacity: 0.5;
+    border: 1px solid currentColor;
+    transition: all 0.3s;
+  }
+  .emotion-tag.active {
+    opacity: 1;
+    background: rgba(255,255,255,0.08);
+    box-shadow: 0 0 8px currentColor;
+  }
+  .emotion-happy  { color: #80cbc4; }
+  .emotion-sad    { color: #90caf9; }
+  .emotion-tired  { color: #ffcc80; }
+  .emotion-neutral{ color: #b0bec5; }
+
+  /* ── MJ Avatar SVG styles ── */
+  .avatar-body { animation: breathe 4s ease-in-out infinite; transform-origin: center bottom; }
+  @keyframes breathe { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(1.02)} }
+  .avatar-eye { animation: blink 5s ease-in-out infinite; transform-origin: center; }
+  @keyframes blink { 0%,45%,55%,100%{transform:scaleY(1)} 50%{transform:scaleY(0.05)} }
+  .hair-strand { animation: hairWave 3s ease-in-out infinite; transform-origin: top center; }
+  @keyframes hairWave { 0%,100%{transform:rotate(0)} 50%{transform:rotate(2deg)} }
+
+  /* Holographic shimmer on avatar */
+  .holo-shimmer {
+    position: absolute; inset:0; z-index:3;
+    background: linear-gradient(135deg,
+      transparent 0%,
+      rgba(79,195,247,0.05) 40%,
+      rgba(206,147,216,0.05) 60%,
+      transparent 100%
+    );
+    animation: shimmer 4s ease-in-out infinite;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  @keyframes shimmer {
+    0%,100%{opacity:0}
+    50%{opacity:1}
+  }
+
+  /* Scroll for right panel */
+  .right-panel { overflow-y: auto; max-height: 600px; }
+  .right-panel::-webkit-scrollbar { width:3px; }
+  .right-panel::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+</style>
+</head>
+<body>
+
+<!-- Ambient orbs -->
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="container">
+
+  <!-- ── HEADER ── -->
+  <div class="header">
+    <div class="header-title">MJ</div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="mode-badge"><div class="mode-dot"></div><span id="mode-text">ACTIVE</span></div>
+      <div class="header-status">
+        <div class="status-dot"></div>
+        <span id="status-text">Online · Listening</span>
+      </div>
+    </div>
+    <div class="header-time" id="clock">00:00:00</div>
+  </div>
+
+  <!-- ── LEFT PANEL — System Stats ── -->
+  <div class="panel left-panel">
+    <div class="corner corner-tl"></div>
+    <div class="corner corner-tr"></div>
+    <div class="corner corner-bl"></div>
+    <div class="corner corner-br"></div>
+
+    <div class="panel-title">◈ System Status</div>
+
+    <!-- Temperature Ring -->
+    <div class="temp-ring">
+      <svg width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="8"/>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="url(#tempGrad)" stroke-width="8"
+          stroke-dasharray="314" stroke-dashoffset="100" stroke-linecap="round" id="temp-arc"/>
+        <defs>
+          <linearGradient id="tempGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#4fc3f7"/>
+            <stop offset="100%" stop-color="#ef5350"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="temp-text">
+        <span class="temp-num" id="temp-val">--</span>
+        <span class="temp-label">°C TEMP</span>
+      </div>
+    </div>
+
+    <!-- CPU -->
+    <div class="stat-row">
+      <div class="stat-label">
+        <span>CPU</span>
+        <span class="stat-val" id="cpu-val">--%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill fill-blue" id="cpu-bar" style="width:0%"></div></div>
+    </div>
+
+    <!-- RAM -->
+    <div class="stat-row">
+      <div class="stat-label">
+        <span>RAM</span>
+        <span class="stat-val" id="ram-val">--%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill fill-green" id="ram-bar" style="width:0%"></div></div>
+    </div>
+
+    <!-- GPU -->
+    <div class="stat-row">
+      <div class="stat-label">
+        <span>GPU</span>
+        <span class="stat-val" id="gpu-val">--%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill fill-purple" id="gpu-bar" style="width:0%"></div></div>
+    </div>
+
+    <!-- Storage -->
+    <div class="stat-row">
+      <div class="stat-label">
+        <span>STORAGE</span>
+        <span class="stat-val" id="disk-val">--%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill fill-pink" id="disk-bar" style="width:0%"></div></div>
+    </div>
+
+    <!-- Battery -->
+    <div class="stat-row">
+      <div class="stat-label">
+        <span>BATTERY</span>
+        <span class="stat-val" id="bat-val">--%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill fill-green" id="bat-bar" style="width:0%"></div></div>
+    </div>
+
+    <!-- Network -->
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+      <div class="panel-title" style="margin-bottom:8px">◈ Network</div>
+      <div style="font-size:12px;display:flex;justify-content:space-between;color:rgba(255,255,255,0.5)">
+        <span>WiFi</span>
+        <span style="color:var(--green);font-family:'Orbitron',monospace;font-size:11px" id="wifi-name">CONNECTED</span>
+      </div>
+      <div style="font-size:12px;display:flex;justify-content:space-between;color:rgba(255,255,255,0.5);margin-top:6px">
+        <span>Internet</span>
+        <span style="color:var(--green);font-family:'Orbitron',monospace;font-size:11px" id="net-status">ONLINE</span>
+      </div>
+    </div>
+
+    <!-- Night mode toggle -->
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:12px;color:rgba(255,255,255,0.5)">Night Mode</span>
+      <div id="night-toggle" style="width:36px;height:18px;border-radius:9px;background:rgba(79,195,247,0.2);border:1px solid var(--border);position:relative;cursor:pointer;transition:all 0.3s">
+        <div style="width:12px;height:12px;border-radius:50%;background:var(--blue);position:absolute;top:2px;right:2px;transition:all 0.3s;box-shadow:0 0 6px var(--blue)"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CENTER — MJ Avatar ── -->
+  <div class="center-panel">
+
+    <!-- Avatar -->
+    <div class="avatar-container">
+      <div class="holo-ring"></div>
+      <div class="holo-ring"></div>
+      <div class="holo-ring"></div>
+      <div class="holo-shimmer"></div>
+
+      <svg class="mj-avatar" viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="skinGrad" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#ffe8d6"/>
+            <stop offset="100%" stop-color="#ffd0b0"/>
+          </radialGradient>
+          <radialGradient id="hairGrad" cx="50%" cy="0%" r="100%">
+            <stop offset="0%" stop-color="#2d2d3d"/>
+            <stop offset="100%" stop-color="#1a1a2e"/>
+          </radialGradient>
+          <linearGradient id="shirtGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#e8f4fd"/>
+            <stop offset="100%" stop-color="#cce8f8"/>
+          </linearGradient>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <linearGradient id="holoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#4fc3f7" stop-opacity="0.3"/>
+            <stop offset="50%" stop-color="#ce93d8" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="#4fc3f7" stop-opacity="0.3"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Body / shirt -->
+        <g class="avatar-body">
+          <!-- Shirt -->
+          <ellipse cx="100" cy="210" rx="55" ry="55" fill="url(#shirtGrad)" opacity="0.9"/>
+          <!-- Collar -->
+          <path d="M85,165 Q100,175 115,165 L118,185 Q100,195 82,185 Z" fill="white" opacity="0.9"/>
+          <!-- Shirt dots pattern -->
+          <circle cx="80" cy="195" r="4" fill="#4fc3f7" opacity="0.4"/>
+          <circle cx="95" cy="208" r="4" fill="#4fc3f7" opacity="0.4"/>
+          <circle cx="112" cy="198" r="4" fill="#4fc3f7" opacity="0.4"/>
+          <circle cx="88" cy="218" r="4" fill="#4fc3f7" opacity="0.4"/>
+          <circle cx="108" cy="215" r="4" fill="#4fc3f7" opacity="0.4"/>
+          <!-- Arms -->
+          <path d="M45,175 Q35,200 40,230" stroke="url(#skinGrad)" stroke-width="22" fill="none" stroke-linecap="round"/>
+          <path d="M155,175 Q165,200 160,230" stroke="url(#skinGrad)" stroke-width="22" fill="none" stroke-linecap="round"/>
+          <!-- Neck -->
+          <rect x="90" y="150" width="20" height="20" rx="8" fill="url(#skinGrad)"/>
+        </g>
+
+        <!-- Face -->
+        <ellipse cx="100" cy="115" rx="48" ry="54" fill="url(#skinGrad)" filter="url(#glow)"/>
+
+        <!-- Hair — back -->
+        <ellipse cx="100" cy="90" rx="52" ry="56" fill="url(#hairGrad)"/>
+
+        <!-- Hair strands -->
+        <g class="hair-strand">
+          <path d="M52,95 Q45,130 48,160" stroke="#2d2d3d" stroke-width="18" fill="none" stroke-linecap="round"/>
+          <path d="M148,95 Q155,130 152,160" stroke="#2d2d3d" stroke-width="18" fill="none" stroke-linecap="round"/>
+        </g>
+
+        <!-- Hair — front/bangs -->
+        <path d="M52,88 Q65,60 100,58 Q135,60 148,88 Q120,72 100,73 Q80,72 52,88Z" fill="url(#hairGrad)"/>
+        <!-- Bangs detail -->
+        <path d="M68,78 Q75,90 72,105" stroke="#1a1a2e" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <path d="M80,73 Q82,88 80,100" stroke="#1a1a2e" stroke-width="6" fill="none" stroke-linecap="round"/>
+
+        <!-- Eyes -->
+        <g>
+          <!-- Left eye -->
+          <ellipse cx="82" cy="115" rx="10" ry="11" fill="white"/>
+          <ellipse cx="82" cy="116" rx="7" ry="8" fill="#5c4a8a" class="avatar-eye"/>
+          <ellipse cx="82" cy="116" rx="4" ry="5" fill="#2d2040"/>
+          <ellipse cx="84" cy="113" rx="2.5" ry="2.5" fill="white" opacity="0.8"/>
+          <ellipse cx="80" cy="117" rx="1" ry="1" fill="white" opacity="0.4"/>
+          <!-- Left eyelashes -->
+          <path d="M72,110 Q74,106 78,108" stroke="#2d2040" stroke-width="1.5" fill="none"/>
+          <path d="M74,109 Q75,104 79,107" stroke="#2d2040" stroke-width="1.5" fill="none"/>
+        </g>
+        <g>
+          <!-- Right eye -->
+          <ellipse cx="118" cy="115" rx="10" ry="11" fill="white"/>
+          <ellipse cx="118" cy="116" rx="7" ry="8" fill="#5c4a8a" class="avatar-eye"/>
+          <ellipse cx="118" cy="116" rx="4" ry="5" fill="#2d2040"/>
+          <ellipse cx="120" cy="113" rx="2.5" ry="2.5" fill="white" opacity="0.8"/>
+          <ellipse cx="116" cy="117" rx="1" ry="1" fill="white" opacity="0.4"/>
+          <!-- Right eyelashes -->
+          <path d="M128,110 Q126,106 122,108" stroke="#2d2040" stroke-width="1.5" fill="none"/>
+          <path d="M126,109 Q125,104 121,107" stroke="#2d2040" stroke-width="1.5" fill="none"/>
+        </g>
+
+        <!-- Eyebrows -->
+        <path d="M72,103 Q82,99 92,102" stroke="#3d3050" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M108,102 Q118,99 128,103" stroke="#3d3050" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+        <!-- Nose -->
+        <path d="M98,128 Q100,132 102,128" stroke="#e8c4a0" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+
+        <!-- Mouth -->
+        <path d="M90,142 Q100,150 110,142" stroke="#e88a8a" stroke-width="2" fill="none" stroke-linecap="round" id="mouth"/>
+
+        <!-- Cheek blush -->
+        <ellipse cx="70" cy="130" rx="12" ry="7" fill="#ffb3b3" opacity="0.25"/>
+        <ellipse cx="130" cy="130" rx="12" ry="7" fill="#ffb3b3" opacity="0.25"/>
+
+        <!-- Holographic overlay -->
+        <ellipse cx="100" cy="115" rx="48" ry="54" fill="url(#holoGrad)" opacity="0.6"/>
+
+        <!-- Ear rings -->
+        <circle cx="52" cy="120" r="4" fill="#ffd700" opacity="0.8"/>
+        <circle cx="52" cy="120" r="2" fill="#ffec8a" opacity="0.8"/>
+        <circle cx="148" cy="120" r="4" fill="#ffd700" opacity="0.8"/>
+        <circle cx="148" cy="120" r="2" fill="#ffec8a" opacity="0.8"/>
+      </svg>
+
+      <div class="avatar-glow"></div>
+    </div>
+
+    <!-- MJ Name -->
+    <div class="mj-name">MJ</div>
+    <div class="mj-subtitle">AI COMPANION · ALWAYS HERE</div>
+
+    <!-- Emotion tags -->
+    <div class="emotion-row" style="justify-content:center">
+      <div class="emotion-tag emotion-happy active" id="em-happy">HAPPY</div>
+      <div class="emotion-tag emotion-neutral" id="em-neutral">NEUTRAL</div>
+      <div class="emotion-tag emotion-sad" id="em-sad">SAD</div>
+      <div class="emotion-tag emotion-tired" id="em-tired">TIRED</div>
+    </div>
+
+    <!-- Speech bubble -->
+    <div class="speech-bubble">
+      <div id="speech-text">Hey Ankit! I'm here. What do you need? 🤍</div>
+    </div>
+
+    <!-- Listening bars -->
+    <div class="listening-bars listening-active">
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+    </div>
+
+  </div>
+
+  <!-- ── RIGHT PANEL ── -->
+  <div class="panel right-panel">
+    <div class="corner corner-tl"></div>
+    <div class="corner corner-tr"></div>
+
+    <!-- Weather -->
+    <div class="panel-title">◈ Weather</div>
+    <div class="weather-widget">
+      <div class="weather-icon" id="weather-icon">☀️</div>
+      <div class="weather-temp" id="weather-temp">37°C</div>
+      <div class="weather-desc" id="weather-desc">CLEAR SKY</div>
+      <div class="weather-city" id="weather-city">Nagpur, IN</div>
+    </div>
+
+    <!-- Reminders -->
+    <div class="panel-title">◈ Reminders</div>
+    <div id="reminders-list">
+      <div class="reminder-item">
+        <div class="reminder-dot"></div>
+        <span>Drink water</span>
+        <span class="reminder-time">6:00 PM</span>
+      </div>
+      <div class="reminder-item">
+        <div class="reminder-dot" style="background:var(--purple);box-shadow:0 0 6px var(--purple)"></div>
+        <span>Study DSA</span>
+        <span class="reminder-time">8:00 PM</span>
+      </div>
+      <div class="reminder-item">
+        <div class="reminder-dot" style="background:var(--pink);box-shadow:0 0 6px var(--pink)"></div>
+        <span>Call mom</span>
+        <span class="reminder-time">9:00 PM</span>
+      </div>
+    </div>
+
+    <!-- Goals -->
+    <div class="panel-title" style="margin-top:16px">◈ Goals Today</div>
+    <div id="goals-list">
+      <div class="reminder-item">
+        <div class="reminder-dot" style="background:var(--green)"></div>
+        <span>Learn DSA</span>
+        <span class="reminder-time" style="color:var(--green)">✓ DONE</span>
+      </div>
+      <div class="reminder-item">
+        <div class="reminder-dot" style="background:rgba(255,255,255,0.2)"></div>
+        <span>Exercise</span>
+        <span class="reminder-time" style="color:rgba(255,255,255,0.3)">PENDING</span>
+      </div>
+    </div>
+
+    <!-- MJ Mood -->
+    <div class="panel-title" style="margin-top:16px">◈ MJ Status</div>
+    <div style="font-size:12px;color:rgba(255,255,255,0.5);line-height:2">
+      <div style="display:flex;justify-content:space-between">
+        <span>Energy</span>
+        <span style="color:var(--green);font-family:'Orbitron',monospace;font-size:11px" id="mj-energy">95%</span>
+      </div>
+      <div class="stat-bar"><div class="stat-fill fill-green" id="energy-bar" style="width:95%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px">
+        <span>Sessions</span>
+        <span style="color:var(--blue);font-family:'Orbitron',monospace;font-size:11px" id="session-count">42</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px">
+        <span>Uptime</span>
+        <span style="color:var(--purple);font-family:'Orbitron',monospace;font-size:11px" id="uptime">00:00:00</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── BOTTOM BAR ── -->
+  <div class="bottom-bar">
+    <div class="bottom-item">
+      <span>MODE</span>
+      <span class="bottom-val" id="bottom-mode">AFTERNOON</span>
+    </div>
+    <div class="bottom-item">
+      <span>INTENT MODEL</span>
+      <span class="bottom-val" id="intent-status">READY</span>
+    </div>
+    <div class="bottom-item">
+      <span>NLP</span>
+      <span class="bottom-val">ACTIVE</span>
+    </div>
+    <div class="bottom-item">
+      <span>ML BRAIN</span>
+      <span class="bottom-val">LEARNING</span>
+    </div>
+    <div class="bottom-item">
+      <span>MEMORY</span>
+      <span class="bottom-val" id="memory-count">-- MSGS</span>
+    </div>
+    <div class="bottom-item">
+      <span>◈ MJ v2.0 · ANKIT RATHOD · NAGPUR</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Clock ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-IN', {hour12:false});
+
+  // Update uptime
+  const uptime = new Date() - startTime;
+  const h = Math.floor(uptime/3600000).toString().padStart(2,'0');
+  const m = Math.floor((uptime%3600000)/60000).toString().padStart(2,'0');
+  const s = Math.floor((uptime%60000)/1000).toString().padStart(2,'0');
+  document.getElementById('uptime').textContent = `${h}:${m}:${s}`;
+
+  // Update mode based on time
+  const hour = now.getHours();
+  let mode = 'NIGHT';
+  if (hour >= 6  && hour < 12) mode = 'MORNING';
+  if (hour >= 12 && hour < 17) mode = 'AFTERNOON';
+  if (hour >= 17 && hour < 21) mode = 'EVENING';
+  document.getElementById('bottom-mode').textContent = mode;
+  document.getElementById('mode-text').textContent = mode;
+}
+
+const startTime = new Date();
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Fetch system stats from MJ backend ──
+async function fetchStats() {
+  try {
+    const r = await fetch('http://localhost:7860/stats');
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    updateStats(d);
+  } catch {
+    // Demo mode — animate fake stats
+    demoMode();
+  }
+}
+
+function updateStats(d) {
+  setBar('cpu',  d.cpu,  d.cpu  > 85 ? 'fill-crit' : 'fill-blue');
+  setBar('ram',  d.ram,  d.ram  > 85 ? 'fill-warn' : 'fill-green');
+  setBar('gpu',  d.gpu  || 0, 'fill-purple');
+  setBar('disk', d.disk, 'fill-pink');
+  setBar('bat',  d.battery || 80, d.battery < 20 ? 'fill-crit' : 'fill-green');
+
+  // Temperature arc
+  const temp = d.temp || 60;
+  document.getElementById('temp-val').textContent = Math.round(temp);
+  const offset = 314 - (temp / 100) * 314;
+  document.getElementById('temp-arc').setAttribute('stroke-dashoffset', offset);
+  document.getElementById('temp-val').style.color =
+    temp > 85 ? '#ef5350' : temp > 70 ? '#ffb74d' : '#4fc3f7';
+
+  if (d.speech) document.getElementById('speech-text').textContent = d.speech;
+  if (d.emotion) setEmotion(d.emotion);
+  if (d.wifi)    document.getElementById('wifi-name').textContent = d.wifi;
+  if (d.weather) {
+    document.getElementById('weather-temp').textContent = d.weather.temp + '°C';
+    document.getElementById('weather-desc').textContent = d.weather.desc;
+    document.getElementById('weather-icon').textContent = d.weather.icon;
+  }
+  if (d.mj_energy !== undefined) {
+    document.getElementById('mj-energy').textContent = d.mj_energy + '%';
+    document.getElementById('energy-bar').style.width = d.mj_energy + '%';
+  }
+  if (d.sessions) document.getElementById('session-count').textContent = d.sessions;
+  if (d.memory_count) document.getElementById('memory-count').textContent = d.memory_count + ' MSGS';
+}
+
+function setBar(id, val, cls) {
+  const bar = document.getElementById(id + '-bar');
+  const txt = document.getElementById(id + '-val');
+  if (!bar || !txt) return;
+  bar.style.width = Math.min(val, 100) + '%';
+  bar.className = 'stat-fill ' + cls;
+  txt.textContent = Math.round(val) + '%';
+}
+
+function setEmotion(emotion) {
+  ['happy','neutral','sad','tired'].forEach(e => {
+    const el = document.getElementById('em-' + e);
+    if (el) el.classList.toggle('active', e === emotion);
+  });
+}
+
+// Demo mode — animated fake data
+let _cpu = 45, _ram = 60, _temp = 72;
+function demoMode() {
+  _cpu  = Math.max(10, Math.min(95, _cpu  + (Math.random()-0.5)*8));
+  _ram  = Math.max(30, Math.min(90, _ram  + (Math.random()-0.5)*4));
+  _temp = Math.max(55, Math.min(92, _temp + (Math.random()-0.5)*3));
+
+  setBar('cpu',  _cpu,  _cpu  > 85 ? 'fill-crit' : 'fill-blue');
+  setBar('ram',  _ram,  _ram  > 85 ? 'fill-warn' : 'fill-green');
+  setBar('gpu',  Math.random()*60+10, 'fill-purple');
+  setBar('disk', 68, 'fill-pink');
+  setBar('bat',  82, 'fill-green');
+
+  document.getElementById('temp-val').textContent = Math.round(_temp);
+  document.getElementById('temp-arc').setAttribute(
+    'stroke-dashoffset', 314 - (_temp/100)*314
+  );
+  document.getElementById('temp-val').style.color =
+    _temp > 85 ? '#ef5350' : _temp > 70 ? '#ffb74d' : '#4fc3f7';
+}
+
+setInterval(fetchStats, 3000);
+fetchStats();
+
+// ── Speech messages rotation ──
+const speeches = [
+  "Hey Ankit! I'm always here for you. 🤍",
+  "Your laptop is doing well today!",
+  "Don't forget to drink water yaar.",
+  "I'm watching over everything. You focus on coding.",
+  "Sab theek hai Ankit. I'm right here.",
+  "Remember to take breaks. I care about you!",
+];
+let si = 0;
+setInterval(() => {
+  document.getElementById('speech-text').textContent = speeches[si++ % speeches.length];
+}, 8000);
+
+// Night mode toggle
+document.getElementById('night-toggle').addEventListener('click', function() {
+  const dot = this.querySelector('div');
+  const isOn = dot.style.right === '2px' || dot.style.right === '';
+  if (isOn) {
+    dot.style.right = 'auto'; dot.style.left = '2px';
+    this.style.background = 'rgba(206,147,216,0.2)';
+    document.body.style.filter = 'brightness(0.7) sepia(0.3)';
+  } else {
+    dot.style.left = 'auto'; dot.style.right = '2px';
+    this.style.background = 'rgba(79,195,247,0.2)';
+    document.body.style.filter = '';
+  }
+});
+</script>
+</body>
+</html>
